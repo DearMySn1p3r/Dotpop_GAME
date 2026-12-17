@@ -406,14 +406,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
   </section>
 </main>
 
-<div class="modal" id="modal" hidden>
-  <div class="mbox">
-    <div class="mhead"><span class="mt" id="mTitle"></span><span class="minfo" id="mInfo"></span></div>
-    <div class="mimg checker"><img id="mImg" alt="저장 미리보기"></div>
-    <p class="mnote">휴대폰에서는 이미지를 길게 눌러 저장해도 돼요.</p>
-    <div class="mbtns"><button class="btn" id="mClose">닫기</button><a class="btn pri" id="mDl" download>다운로드</a></div>
-  </div>
-</div>
+<div class="modal" id="modal" hidden></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -822,16 +815,21 @@ const itemSpr = k => k === 'shield' ? SPR_SHIELD : k === 'heart' ? SPR_HEART : k
 
 class Runner extends Base {
   constructor(){ super(); this.name = 'JUMP RUN'; this.reset(1); }
-  reset(seed){ this.r = mulberry(seed); this.initFx(); this.t = 0; this.scroll = 0; this.dist = 0; this.speed = 2.2; this.x = 30; this.y = GROUND; this.vy = 0; this.jumps = 0; this.ground = true; this.obs = []; this.items = []; this.spawn = 80; this.ispawn = 60; this.bonus = 0; this.over = false; this.sq = 0; }
+  reset(seed){ this.r = mulberry(seed); this.initFx(); this.t = 0; this.scroll = 0; this.dist = 0; this.speed = 2.2; this.x = 30; this.y = GROUND; this.vy = 0; this.jumps = 0; this.buf = 0; this.ground = true; this.obs = []; this.items = []; this.spawn = 80; this.ispawn = 60; this.bonus = 0; this.over = false; this.sq = 0; }
   get score(){ return Math.floor(this.dist / 10) + this.bonus; }
-  jump(){ if (this.jumps >= 2) return; this.vy = this.jumps ? -5.4 : -6.6; this.jumps++; this.ground = false; this.sq = -.22; this.snd('jump'); }
+  jump(){ if (this.jumps >= 2) return; this.vy = this.jumps ? -6 : -6.6; this.jumps++; this.ground = false; this.sq = -.22; this.snd('jump');
+    if (this.jumps === 2){ const [pw] = pdim(); this.burst(this.x + pw / 2, this.y, ['#ffffff', '#ffe0ec'], 6, 1.4); } }
   update(inp, demo){
     const r = this.r, [pw, ph] = pdim(); this.t++;
     this.speed = Math.min(5.4, 2.2 + this.t / 1200 + (this.level - 1) * .12); this.scroll += this.speed; this.dist += this.speed;
     if (demo){
       const o = this.obs.find(o => o.x + o.w > this.x + pw * .2);
       if (o && this.ground){ const gap = o.x - (this.x + pw * .8); if (gap < this.speed * 5 + 3) this.jump(); }
-    } else if (inp.act) this.jump();
+    } else {
+      if (inp.act) this.buf = 8;
+      if (this.buf > 0 && this.jumps < 2){ this.jump(); this.buf = 0; }
+      if (this.buf > 0) this.buf--;
+    }
     this.vy += .38; if (!demo && !inp.hold && this.vy < -2) this.vy += .32;
     this.y += this.vy;
     if (this.y >= GROUND){ if (!this.ground){ this.sq = .24; this.burst(this.x + pw / 2, GROUND - 1, ['#ffffff', '#ffe0ec'], 5, 1.2); } this.y = GROUND; this.vy = 0; this.ground = true; this.jumps = 0; }
@@ -881,7 +879,7 @@ class Runner extends Base {
 
 class Catch extends Base {
   constructor(){ super(); this.name = 'STAR CATCH'; this.reset(1); }
-  reset(seed){ this.r = mulberry(seed); this.initFx(); this.t = 0; this.scroll = 0; this.cx = W / 2; this.vx = 0; this.y = GROUND; this.vy = 0; this.items = []; this.lives = 3; this.pts = 0; this.spawn = 30; this.over = false; this.face = 1; this.hurt = 0; this.sq = 0; }
+  reset(seed){ this.r = mulberry(seed); this.initFx(); this.t = 0; this.scroll = 0; this.cx = W / 2; this.vx = 0; this.y = GROUND; this.vy = 0; this.jumps = 0; this.buf = 0; this.items = []; this.lives = 3; this.pts = 0; this.spawn = 30; this.over = false; this.face = 1; this.hurt = 0; this.sq = 0; }
   get score(){ return this.pts; }
   update(inp, demo){
     const r = this.r, [pw, ph] = pdim(); this.t++; this.scroll += .35;
@@ -896,8 +894,16 @@ class Catch extends Base {
     const half = pw / 2;
     if (this.cx < half + 2){ this.cx = half + 2; this.vx = 0; }
     if (this.cx > W - half - 2){ this.cx = W - half - 2; this.vx = 0; }
-    if (!demo && inp.act && this.y >= GROUND){ this.vy = -3.8; this.sq = -.2; this.snd('jump'); }
-    this.vy += .3; this.y += this.vy; if (this.y >= GROUND){ if (this.vy > 1) this.sq = .18; this.y = GROUND; this.vy = 0; }
+    if (!demo){
+      if (inp.act) this.buf = 8;
+      if (this.buf > 0 && this.jumps < 2){
+        this.vy = this.jumps ? -3.6 : -4; this.jumps++; this.sq = -.2; this.buf = 0; this.snd('jump');
+        if (this.jumps === 2) this.burst(this.cx, this.y, ['#ffffff', '#ffe0ec'], 6, 1.4);
+      }
+      if (this.buf > 0) this.buf--;
+    }
+    this.vy += .3; if (!demo && !inp.hold && this.vy < -1.5) this.vy += .2;
+    this.y += this.vy; if (this.y >= GROUND){ if (this.vy > 1) this.sq = .18; this.y = GROUND; this.vy = 0; this.jumps = 0; }
     this.sq *= .8;
     if (--this.spawn <= 0){
       const k = r(), bombP = .15 + Math.min(.16, this.t / 5000);
@@ -1256,15 +1262,13 @@ function doPNG(lite){
 let lastURL = null;
 const fmtSize = n => n < 1024 * 1024 ? (n / 1024).toFixed(1) + 'KB' : (n / 1024 / 1024).toFixed(2) + 'MB';
 function showResult(blob, w, h, name, label){
-  if (lastURL) URL.revokeObjectURL(lastURL);
-  lastURL = URL.createObjectURL(blob);
-  $('#mImg').src = lastURL; $('#mTitle').textContent = label;
-  $('#mInfo').textContent = `${w}×${h} · ${fmtSize(blob.size)}`;
-  const a = $('#mDl'); a.href = lastURL; a.download = name;
-  $('#modal').hidden = false;
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = name; a.style.display = 'none';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  toast(`${label} 저장 완료 · ${w}×${h} · ${fmtSize(blob.size)}`);
 }
 function closeModal(){ $('#modal').hidden = true; }
-$('#mClose').onclick = closeModal;
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
 
 /* ---------- UI ---------- */
