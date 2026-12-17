@@ -1411,7 +1411,7 @@ $('#shellPick').addEventListener('input', e => { S.shellColor = e.target.value; 
 
 /* ---------- share / save ---------- */
 /* ✎ Firebase를 연결하면 공유 링크가 짧아져요 (…/#s=K7P2QX). 비워두면 압축 링크로 동작해요. */
-const FIREBASE = { projectId: '', apiKey: '' };
+const FIREBASE = { projectId: 'dotpop-f1640', apiKey: 'AIzaSyAhgLf_hRSGiWvxqYhpgdrVbJ7hnVSSV7U' };
 const cloudOn = () => !!(FIREBASE.projectId && FIREBASE.apiKey);
 let challenge = store.get('challenge', null);
 const friendBeaten = sc => !!(challenge && challenge.game === S.game && sc > challenge.score);
