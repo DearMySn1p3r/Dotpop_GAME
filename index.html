@@ -33,7 +33,21 @@ button{font:inherit;color:inherit}
 .brand b{font-family:'Silkscreen',monospace;font-weight:700;font-size:15px;letter-spacing:.04em}
 .brand .sub{font-family:'Silkscreen',monospace;font-size:11px;color:var(--ink3);letter-spacing:.06em;margin-top:2px}
 .hdesc{padding-left:14px;border-left:1px solid var(--line);color:var(--ink3);font-size:12px}
-.hright{margin-left:auto}
+.hright{margin-left:auto;display:flex;align-items:center;gap:8px}
+.reset{border:1px solid var(--line);background:#fff;color:var(--ink2);border-radius:99px;padding:5px 12px;font-size:11.5px;cursor:pointer;transition:.15s}
+.reset:hover{border-color:var(--acc);color:var(--acc)}
+.reset.arm{background:var(--acc);border-color:var(--acc);color:#fff}
+.slots{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.slot{display:flex;align-items:center;gap:10px;padding:7px;border:1px solid var(--line);border-radius:12px}
+.sth{position:relative;width:38px;height:38px;border-radius:8px;flex:none;overflow:hidden}
+.sth img{position:absolute;left:4px;top:4px;width:30px;height:30px;object-fit:contain;image-rendering:pixelated}
+.sinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.sinfo b{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sinfo small{font-size:10.5px;color:var(--ink3);font-family:'Silkscreen',monospace}
+.btn.sm{padding:7px 10px;font-size:11.5px}
+.sdel{border:0;background:none;color:var(--ink3);cursor:pointer;font-size:14px;padding:4px 6px;border-radius:6px;white-space:nowrap}
+.sdel:hover{color:var(--acc)}
+.sdel.arm{font-size:11px;color:#fff;background:var(--acc)}
 .chip{display:inline-flex;align-items:center;gap:7px;font-family:'Silkscreen',monospace;font-size:10px;color:var(--ink2);background:var(--bg);padding:6px 11px;border-radius:99px;letter-spacing:.04em}
 .dot{width:6px;height:6px;border-radius:50%;background:#35C98A;animation:pulse 2s ease-in-out infinite}
 .dot.rec{background:#F2545B;animation-duration:.7s}
@@ -107,6 +121,8 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 .dl small{font-weight:400;font-size:10.5px;color:var(--ink3)}
 .bar{height:4px;background:var(--line2);border-radius:4px;overflow:hidden;margin:12px 0 6px}
 .bar i{display:block;height:100%;width:0;background:var(--acc);border-radius:4px;transition:width .1s}
+.recv{display:flex;gap:6px;margin-top:10px}
+.recv .tin{flex:1;min-width:0}
 .note{font-size:11.5px;color:var(--ink3);line-height:1.6;margin:8px 0 0}
 
 /* stage */
@@ -227,7 +243,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
     <b>DOTPOP</b><span class="sub">GAME MAKER</span>
   </div>
   <span class="hdesc">내 캐릭터로 만드는 도트 미니게임</span>
-  <div class="hright"><span class="chip"><i class="dot" id="led"></i><span id="ledTxt">LIVE</span></span></div>
+  <div class="hright"><button class="reset" id="resetAll">↺ 기본값으로</button><span class="chip"><i class="dot" id="led"></i><span id="ledTxt">LIVE</span></span></div>
 </header>
 
 <main class="app">
@@ -308,6 +324,20 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
       </section>
 
       <section class="pane" id="pane-save">
+        <div class="field">
+          <div class="label"><span>MY GAMES</span><small>저장 · 불러오기</small></div>
+          <button class="btn pri wide" id="saveGame">＋ 지금 게임 저장하기</button>
+          <div class="slots" id="slots"></div>
+        </div>
+        <div class="field">
+          <div class="label"><span>SHARE</span><small>친구와 주고받기</small></div>
+          <div class="two" style="margin-top:0">
+            <button class="btn pri dl" id="shareLink">링크 공유<small style="color:rgba(255,255,255,.8)">캐릭터 · 설정 · 점수</small></button>
+            <button class="btn dl" id="shareCode">코드 복사<small>메시지로 보내기</small></button>
+          </div>
+          <div class="recv"><input class="tin" id="recvIn" placeholder="받은 링크나 코드 붙여넣기" autocomplete="off"><button class="btn" id="recvBtn">받기</button></div>
+          <p class="note" id="shareNote"></p>
+        </div>
         <div class="field">
           <div class="label"><span>CLIP · GIF</span><small>움직이는 연출</small></div>
           <div class="row"><span>길이</span><div class="seg" data-set="recLen"><button data-v="3">3초</button><button data-v="5">5초</button></div></div>
@@ -674,14 +704,15 @@ function pixelate(img){
 const effScale = () => (S.scale === 2 && Math.max(SPR.width, SPR.height) <= 34) ? 2 : 1;
 const pdim = () => { const s = effScale(); return [SPR.width * s, SPR.height * s]; };
 
-function rebuildSprite(){ SPR = pixelate(srcImg || defaultArt); drawPreview(); }
+let fixedSprite = null;
+function rebuildSprite(){ SPR = fixedSprite || pixelate(srcImg || defaultArt); drawPreview(); }
 function drawPreview(){
   const pv = $('#pv'); pv.width = SPR.width; pv.height = SPR.height;
   const g = pv.getContext('2d'); g.clearRect(0, 0, pv.width, pv.height); g.drawImage(SPR, 0, 0);
   pv.style.transform = S.flip ? 'scaleX(-1)' : '';
   const d = g.getImageData(0, 0, pv.width, pv.height).data, set = new Set();
   for (let i = 0; i < d.length; i += 4) if (d[i+3]) set.add(d[i] << 16 | d[i+1] << 8 | d[i+2]);
-  let info = `${srcImg ? '내 캐릭터' : '기본 캐릭터 MOMO'} · ${SPR.width}×${SPR.height} · ${set.size}색`;
+  let info = `${fixedSprite ? '받은 캐릭터 (도트 고정)' : srcImg ? '내 캐릭터' : '기본 캐릭터 MOMO'} · ${SPR.width}×${SPR.height} · ${set.size}색`;
   if (S.scale === 2 && effScale() === 1) info += ' (×1 표시)';
   $('#pvInfo').textContent = info;
   const bt = $('#bsThumb'); bt.width = SPR.width; bt.height = SPR.height; bt.getContext('2d').drawImage(SPR, 0, 0);
@@ -1037,7 +1068,7 @@ function overlay(c, v){
         if (i === sel && (v.frozen || ((t >> 4) & 1) === 0)) text(c, '>', Math.round(W / 2 - w / 2 - 8), yy, { color:'#ffffff', outline:ol });
       });
     }
-    text(c, v.frozen ? 'PRESS START' : 'HI-SCORE ' + (best[S.game] || 0), W / 2, GROUND + 8, { align:'center', color:'#ffffff', outline:ol });
+    text(c, v.frozen ? 'PRESS START' : (challenge && challenge.game === S.game && ((t >> 6) & 1)) ? 'FRIEND ' + challenge.score + ' - BEAT IT!' : 'HI-SCORE ' + (best[S.game] || 0), W / 2, GROUND + 8, { align:'center', color:'#ffffff', outline:ol });
     return;
   }
   // HUD bar
@@ -1055,7 +1086,7 @@ function overlay(c, v){
     pbox(c, 56, 46, 144, 86);
     text(c, 'GAME OVER', W / 2, 53, { align:'center', scale:2, color:ol, outline:null });
     text(c, 'SCORE  ' + g.score + '   LV ' + g.level, W / 2, 82, { align:'center', color:INK, outline:null });
-    text(c, newBest ? '* NEW BEST *' : 'BEST  ' + (best[S.game] || 0), W / 2, 95, { align:'center', color:ol, outline:null });
+    text(c, friendBeaten(g.score) ? '* YOU BEAT FRIEND! *' : newBest ? '* NEW BEST *' : 'BEST  ' + (best[S.game] || 0), W / 2, 95, { align:'center', color:ol, outline:null });
     if (v.stt > 36 && ((t >> 4) & 1) === 0) text(c, 'PRESS START', W / 2, 112, { align:'center', color:INK, outline:null });
   }
 }
@@ -1288,7 +1319,7 @@ $$('[data-set]').forEach(seg => {
   const key = seg.dataset.set;
   seg.querySelectorAll('button:not(.cpick)').forEach(b => b.addEventListener('click', () => {
     audioOn(); S[key] = parseV(b.dataset.v); saveS(); refreshSegs();
-    if (key === 'colors' || key === 'outline') rebuildSprite();
+    if (key === 'colors' || key === 'outline'){ rebuildSprite(); fixedNote(); }
     if (key === 'flip' || key === 'scale') drawPreview();
     if (key === 'shell') applyShell();
     if (key === 'ui') applySite();
@@ -1297,7 +1328,7 @@ $$('[data-set]').forEach(seg => {
 });
 const resIn = $('#res');
 resIn.value = S.res; $('#resV').textContent = S.res;
-resIn.addEventListener('input', () => { S.res = +resIn.value; $('#resV').textContent = S.res; rebuildSprite(); saveS(); });
+resIn.addEventListener('input', () => { S.res = +resIn.value; $('#resV').textContent = S.res; rebuildSprite(); saveS(); fixedNote(); });
 
 const titleIn = $('#titleIn'); titleIn.value = S.title;
 titleIn.addEventListener('input', () => { S.title = titleIn.value; saveS(); if (state === 'title') titleT = Math.max(titleT, 40); });
@@ -1320,7 +1351,7 @@ function loadFile(f){
     const k = Math.min(1, 360 / Math.max(im.width, im.height));
     const c = cnv(Math.max(1, Math.round(im.width * k)), Math.max(1, Math.round(im.height * k))), g = c.getContext('2d');
     g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, c.width, c.height);
-    srcImg = c; URL.revokeObjectURL(url);
+    srcImg = c; URL.revokeObjectURL(url); clearFixed();
     try { store.set('char', c.toDataURL('image/png')); } catch(e){}
     rebuildSprite(); toast('캐릭터를 도트로 바꿨어요!');
   };
@@ -1329,7 +1360,7 @@ function loadFile(f){
 }
 $('#upBtn').onclick = () => $('#file').click();
 $('#file').addEventListener('change', e => { loadFile(e.target.files[0]); e.target.value = ''; });
-$('#resetChar').onclick = () => { srcImg = null; try { localStorage.removeItem('dotpop:char'); } catch(e){} rebuildSprite(); toast('기본 캐릭터로 돌아왔어요'); };
+$('#resetChar').onclick = () => { srcImg = null; clearFixed(); try { localStorage.removeItem('dotpop:char'); } catch(e){} rebuildSprite(); toast('기본 캐릭터로 돌아왔어요'); };
 addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('dropping'); });
 addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('dropping'); });
 addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('dropping'); const f = e.dataTransfer.files && e.dataTransfer.files[0]; if (f) loadFile(f); });
@@ -1378,17 +1409,204 @@ function applyShell(){
 $('#uiPick').addEventListener('input', e => { S.ui = e.target.value; applySite(); refreshSegs(); saveS(); });
 $('#shellPick').addEventListener('input', e => { S.shellColor = e.target.value; S.shell = 'custom'; applyShell(); refreshSegs(); saveS(); });
 
+/* ---------- share / save ---------- */
+/* ✎ Firebase를 연결하면 공유 링크가 짧아져요 (…/#s=K7P2QX). 비워두면 압축 링크로 동작해요. */
+const FIREBASE = { projectId: '', apiKey: '' };
+const cloudOn = () => !!(FIREBASE.projectId && FIREBASE.apiKey);
+let challenge = store.get('challenge', null);
+const friendBeaten = sc => !!(challenge && challenge.game === S.game && sc > challenge.score);
+function clearFixed(){ fixedSprite = null; try { localStorage.removeItem('dotpop:fixed'); } catch(e){} }
+function fixedNote(){ if (fixedSprite) toast('저장·공유된 캐릭터는 도트가 고정돼 있어요. 새 이미지를 넣으면 다시 바꿀 수 있어요'); }
+const SHARE_KEYS = ['game', 'title', 'bg', 'shell', 'shellColor', 'ui', 'flip', 'scale'];
+const ALPH = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+const toB64u = bytes => { let bin = ''; for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]); return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const fromB64u = str => { const b = str.replace(/-/g, '+').replace(/_/g, '/'); const bin = atob(b + '==='.slice((b.length + 3) % 4)); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
+async function pipeBytes(bytes, stream){ const r = new Response(new Blob([bytes]).stream().pipeThrough(stream)); return new Uint8Array(await r.arrayBuffer()); }
+function packSprite(){
+  const g = SPR.getContext('2d'), d = g.getImageData(0, 0, SPR.width, SPR.height).data, pal = [], map = new Map(); let out = '';
+  for (let i = 0; i < d.length; i += 4){
+    if (!d[i+3]){ out += '.'; continue; }
+    const hex = ((d[i] << 16) | (d[i+1] << 8) | d[i+2]).toString(16).padStart(6, '0');
+    if (!map.has(hex)){ if (pal.length >= ALPH.length) return { img: SPR.toDataURL('image/png') }; map.set(hex, pal.length); pal.push(hex); }
+    out += ALPH[map.get(hex)];
+  }
+  return { spr: { w: SPR.width, h: SPR.height, p: pal, d: out } };
+}
+async function makeCode(){
+  const d = Object.assign({ v: 2, s: {} }, packSprite());
+  SHARE_KEYS.forEach(k => d.s[k] = S[k]);
+  const b = best[S.game] || 0; if (b > 0) d.best = { game: S.game, score: b };
+  const bytes = new TextEncoder().encode(JSON.stringify(d));
+  if (window.CompressionStream){ try { return 'z' + toB64u(await pipeBytes(bytes, new CompressionStream('deflate-raw'))); } catch(e){} }
+  return 'j' + toB64u(bytes);
+}
+async function readCode(code){
+  code = code.trim();
+  let bytes;
+  if (code[0] === 'z') bytes = await pipeBytes(fromB64u(code.slice(1)), new DecompressionStream('deflate-raw'));
+  else if (code[0] === 'j') bytes = fromB64u(code.slice(1));
+  else bytes = fromB64u(code);
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+function spriteFromData(d){
+  return new Promise(res => {
+    const s = d.spr;
+    if (s && Number.isInteger(s.w) && Number.isInteger(s.h) && s.w > 0 && s.h > 0 && s.w <= 160 && s.h <= 160 && Array.isArray(s.p) && typeof s.d === 'string' && s.d.length === s.w * s.h && s.p.every(h => /^[0-9a-f]{6}$/i.test(h))){
+      const c = cnv(s.w, s.h), g = c.getContext('2d'), id = g.createImageData(s.w, s.h), D = id.data;
+      for (let i = 0; i < s.d.length; i++){ const ch = s.d[i]; if (ch === '.') continue; const k = ALPH.indexOf(ch), h = s.p[k]; if (!h) continue; const n = parseInt(h, 16); D[i*4] = n >> 16; D[i*4+1] = n >> 8 & 255; D[i*4+2] = n & 255; D[i*4+3] = 255; }
+      g.putImageData(id, 0, 0); return res(c);
+    }
+    if (typeof d.img === 'string' && d.img.startsWith('data:image/png;base64,') && d.img.length < 200000){
+      const im = new Image();
+      im.onload = () => { if (im.width > 0 && im.width <= 160 && im.height > 0 && im.height <= 160){ const c = cnv(im.width, im.height); c.getContext('2d').drawImage(im, 0, 0); res(c); } else res(null); };
+      im.onerror = () => res(null); im.src = d.img; return;
+    }
+    res(null);
+  });
+}
+async function applyCode(code, asFriend){
+  let d;
+  try { d = await readCode(code); } catch(e){ toast('코드를 읽지 못했어요. 링크나 코드를 다시 확인해 주세요'); return false; }
+  if (!d || (d.v !== 1 && d.v !== 2) || typeof d.s !== 'object' || d.s === null){ toast('도트팝 게임 코드가 아니에요'); return false; }
+  const s = d.s;
+  if (GAMES[s.game]) S.game = s.game;
+  if (typeof s.title === 'string') S.title = s.title.slice(0, 14);
+  if (THEMES[s.bg]) S.bg = s.bg;
+  if (['pink','cloud','butter','mint','peach','ink','custom'].includes(s.shell)) S.shell = s.shell;
+  if (/^#[0-9a-f]{6}$/i.test(s.shellColor || '')) S.shellColor = s.shellColor;
+  if (/^#[0-9a-f]{6}$/i.test(s.ui || '')) S.ui = s.ui;
+  if (typeof s.flip === 'boolean') S.flip = s.flip;
+  if (s.scale === 1 || s.scale === 2) S.scale = s.scale;
+  saveS();
+  if (asFriend){
+    challenge = (d.best && GAMES[d.best.game] && Number.isFinite(d.best.score) && d.best.score > 0) ? { game: d.best.game, score: Math.floor(d.best.score) } : null;
+    store.set('challenge', challenge);
+  }
+  const spr = await spriteFromData(d);
+  if (spr){ fixedSprite = spr; srcImg = null; try { localStorage.removeItem('dotpop:char'); } catch(e){} store.set('fixed', spr.toDataURL('image/png')); }
+  applySite(); applyShell(); titleIn.value = S.title; setGame(S.game); refreshSegs(); rebuildSprite();
+  return true;
+}
+/* cloud (Firestore REST) */
+const fsBase = () => `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(FIREBASE.projectId)}/databases/(default)/documents/games`;
+const ID_ALPH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const randId = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => ID_ALPH[b % ID_ALPH.length]).join('');
+let lastCloud = null;
+async function cloudSave(code){
+  if (lastCloud && lastCloud.code === code) return lastCloud.id;
+  for (let i = 0; i < 4; i++){
+    const id = randId();
+    const r = await fetch(`${fsBase()}?documentId=${id}&key=${encodeURIComponent(FIREBASE.apiKey)}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fields: { data: { stringValue: code }, created: { timestampValue: new Date().toISOString() } } })
+    });
+    if (r.ok){ lastCloud = { code, id }; return id; }
+    if (r.status !== 409) throw new Error('cloud ' + r.status);
+  }
+  throw new Error('cloud id');
+}
+async function cloudLoad(id){
+  const r = await fetch(`${fsBase()}/${encodeURIComponent(id)}?key=${encodeURIComponent(FIREBASE.apiKey)}`);
+  if (!r.ok) throw new Error('cloud ' + r.status);
+  const j = await r.json(); return j.fields.data.stringValue;
+}
+async function shareTarget(){
+  const code = await makeCode(), base = location.href.split('#')[0];
+  if (cloudOn()){ try { const id = await cloudSave(code); return { url: base + '#s=' + id, code: id }; } catch(e){ console.warn(e); toast('클라우드 연결이 안 돼서 긴 링크로 만들었어요'); } }
+  return { url: base + '#g=' + code, code };
+}
+async function copyText(t){
+  try { await navigator.clipboard.writeText(t); return true; } catch(e){}
+  try { const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; } catch(e){ return false; }
+}
+async function receive(v){
+  v = v.trim(); if (!v){ toast('받은 링크나 코드를 붙여넣어 주세요'); return; }
+  let m = v.match(/#s=([A-Za-z0-9]{6})/) || (/^[A-Za-z0-9]{6}$/.test(v) ? [0, v] : null);
+  if (m){
+    if (!cloudOn()){ toast('짧은 코드는 클라우드 연결이 필요해요'); return; }
+    try { v = await cloudLoad(m[1].toUpperCase()); } catch(e){ toast('그 코드의 게임을 찾지 못했어요'); return; }
+  } else { const g = v.match(/#g=([A-Za-z0-9_-]+)/); if (g) v = g[1]; }
+  if (await applyCode(v, true)) toast(challenge ? `친구의 게임을 받았어요! 친구 점수 ${challenge.score}점을 넘어 보세요` : '친구의 게임을 받았어요!');
+}
+$('#shareLink').onclick = async () => {
+  const b = $('#shareLink'); b.disabled = true;
+  try {
+    const { url } = await shareTarget();
+    if (navigator.share && matchMedia('(pointer: coarse)').matches){
+      try { await navigator.share({ title: (S.title || 'DOTPOP') + ' · DOTPOP', text: '내가 만든 도트 미니게임 해봐!', url }); return; } catch(e){ if (e && e.name === 'AbortError') return; }
+    }
+    toast(await copyText(url) ? '공유 링크를 복사했어요! 친구에게 보내 주세요' : '복사하지 못했어요');
+  } finally { b.disabled = false; }
+};
+$('#shareCode').onclick = async () => { const { code } = await shareTarget(); toast(await copyText(code) ? (code.length === 6 ? `코드 ${code} 를 복사했어요!` : '공유 코드를 복사했어요!') : '복사하지 못했어요'); };
+$('#recvBtn').onclick = () => { const v = $('#recvIn').value; $('#recvIn').value = ''; receive(v); };
+$('#recvIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('#recvBtn').click(); });
+$('#shareNote').textContent = cloudOn() ? '짧은 링크(클라우드)로 공유돼요. 친구가 링크를 열면 캐릭터·설정·최고 점수 도전장이 그대로 열려요.' : '친구가 링크를 열면 캐릭터·설정·최고 점수 도전장이 그대로 열려요.';
+
+/* local save slots */
+const MAX_SLOTS = 12;
+let slots = store.get('saves', []); if (!Array.isArray(slots)) slots = [];
+function renderSlots(){
+  const box = $('#slots'); box.textContent = '';
+  if (!slots.length){ const p = document.createElement('p'); p.className = 'note'; p.textContent = '아직 저장한 게임이 없어요.'; box.appendChild(p); return; }
+  slots.forEach((sl, i) => {
+    const row = document.createElement('div'); row.className = 'slot';
+    const th = document.createElement('span'); th.className = 'sth checker';
+    const im = document.createElement('img'); im.alt = ''; if (typeof sl.thumb === 'string' && sl.thumb.startsWith('data:image/png')) im.src = sl.thumb; th.appendChild(im);
+    const info = document.createElement('span'); info.className = 'sinfo';
+    const b = document.createElement('b'); b.textContent = sl.title || 'MY GAME';
+    const sm = document.createElement('small'); sm.textContent = `${(GAMES[sl.game] ? new GAMES[sl.game]().name : '')} · ${sl.date || ''}`;
+    info.append(b, sm);
+    const ld = document.createElement('button'); ld.className = 'btn sm'; ld.textContent = '불러오기';
+    ld.onclick = async () => { if (await applyCode(sl.code, false)) toast(`'${sl.title || 'MY GAME'}' 을(를) 불러왔어요`); };
+    const del = document.createElement('button'); del.className = 'sdel'; del.textContent = '×'; del.setAttribute('aria-label', '삭제');
+    del.onclick = () => {
+      if (del.dataset.arm){ slots.splice(i, 1); store.set('saves', slots); renderSlots(); toast('삭제했어요'); return; }
+      del.dataset.arm = '1'; del.textContent = '삭제?'; del.classList.add('arm');
+      setTimeout(() => { if (del.isConnected){ delete del.dataset.arm; del.textContent = '×'; del.classList.remove('arm'); } }, 2500);
+    };
+    row.append(th, info, ld, del); box.appendChild(row);
+  });
+}
+$('#saveGame').onclick = async () => {
+  const code = await makeCode(), d = new Date(), pad = n => String(n).padStart(2, '0');
+  slots.unshift({ code, title: (S.title || '').trim() || 'MY GAME', game: S.game, thumb: SPR.toDataURL('image/png'), date: `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}` });
+  if (slots.length > MAX_SLOTS) slots.length = MAX_SLOTS;
+  store.set('saves', slots); renderSlots(); toast('게임을 저장했어요!');
+};
+renderSlots();
+
+/* reset to defaults */
+$('#resetAll').onclick = () => {
+  const b = $('#resetAll');
+  if (!b.dataset.arm){
+    b.dataset.arm = '1'; b.textContent = '한 번 더 누르면 초기화'; b.classList.add('arm');
+    setTimeout(() => { delete b.dataset.arm; b.textContent = '↺ 기본값으로'; b.classList.remove('arm'); }, 2600);
+    return;
+  }
+  delete b.dataset.arm; b.textContent = '↺ 기본값으로'; b.classList.remove('arm');
+  Object.keys(S).forEach(k => delete S[k]); Object.assign(S, DEF); saveS();
+  srcImg = null; clearFixed(); try { localStorage.removeItem('dotpop:char'); } catch(e){}
+  challenge = null; store.set('challenge', null);
+  resIn.value = S.res; $('#resV').textContent = S.res; titleIn.value = S.title;
+  applySite(); applyShell(); rebuildSprite(); setGame(S.game); refreshSegs(); setFrozen(false);
+  toast('기본값으로 초기화했어요 (저장한 게임과 최고 점수는 그대로예요)');
+};
+
 /* ---------- boot ---------- */
 applySite(); applyShell();
 rebuildSprite();
-const savedChar = store.get('char', null);
-if (savedChar){ const im = new Image(); im.onload = () => { srcImg = im; rebuildSprite(); }; im.src = savedChar; }
+const savedFixed = store.get('fixed', null), savedChar = store.get('char', null);
+if (savedFixed){ const im = new Image(); im.onload = () => { const c = cnv(im.width, im.height); c.getContext('2d').drawImage(im, 0, 0); fixedSprite = c; rebuildSprite(); }; im.src = savedFixed; }
+else if (savedChar){ const im = new Image(); im.onload = () => { srcImg = im; rebuildSprite(); }; im.src = savedChar; }
 setGame(S.game);
 refreshSegs();
 if (document.fonts && document.fonts.load){
   Promise.all([document.fonts.load(`10px ${FONT}`), document.fonts.load(`10px ${FONT}`, '가나다')]).then(() => tcache.clear()).catch(() => {});
 }
 fitZoom(); updateStatus();
+const hm = location.hash.match(/^#([gs])=([A-Za-z0-9_-]+)/);
+if (hm){ history.replaceState(null, '', location.pathname + location.search); receive(hm[1] === 's' ? '#s=' + hm[2] : hm[2]); }
 requestAnimationFrame(frame);
 })();
 </script>
